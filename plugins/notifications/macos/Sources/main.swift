@@ -1073,6 +1073,17 @@ func notify(hookEvent: String, baseDir: String) -> Int32 {
         return 0
     }
 
+    // Being replaced (killPreviousNotifier, from the next notification or on-end) is the normal
+    // way out for a notifier nobody clicked, not a failure: dying of the signal makes Claude Code
+    // record the async hook as failed. Leave at once with 0 instead. Off the main queue, which is
+    // blocked while authorization and the post are awaited; _exit because nothing ran at exit
+    // when the signal killed us either.
+    signal(SIGTERM, SIG_IGN)
+    let termWatch = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .global(qos: .userInitiated))
+    termWatch.setEventHandler { _exit(0) }
+    termWatch.resume()
+    defer { termWatch.cancel() }
+
     // Save our PID so next notification can kill this process
     try? "\(ProcessInfo.processInfo.processIdentifier)".write(
         toFile: notifierPidPath(sid), atomically: true, encoding: .utf8)
