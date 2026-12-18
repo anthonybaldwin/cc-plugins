@@ -24,7 +24,9 @@ skills, sources and README — and the root holds only the marketplace file, CI 
   copies. A checkout added as a local marketplace loads in place and ignores the version.
 - After touching anything under `plugins/` or `.claude-plugin/`: `claude plugin validate --strict .`
   and `claude plugin validate --strict plugins/<name>` (validating the marketplace also validates
-  every plugin's manifest, so a warning anywhere fails the strict root run).
+  every plugin's manifest, so a warning anywhere fails the strict root run). The per-plugin strict
+  run always warns that `plugins/<name>/CLAUDE.md` "is not loaded as project context": expected —
+  those are maintainer notes, not shipped context — and CI lets exactly that warning through.
   CI does the same, plus `sh -n` on the dispatchers, `cargo build` of the Windows crates and
   `swift build` of the macOS package.
 - Commit when a change is done and verified; **do not push without being asked.**
