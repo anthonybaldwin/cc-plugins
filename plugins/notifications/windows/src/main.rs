@@ -752,7 +752,10 @@ fn kill_watcher(sid: &str) {
     if pid == std::process::id() { return; }
     unsafe {
         if let Ok(h) = OpenProcess(PROCESS_TERMINATE, false, pid) {
-            let _ = TerminateProcess(h, 1);
+            // Exit code 0: being replaced is the normal way out for a watcher (it's the async
+            // UserPromptSubmit hook), and a nonzero code makes Claude Code report that hook as
+            // failed on the next prompt. Same reason the macOS notifier exits 0 on SIGTERM.
+            let _ = TerminateProcess(h, 0);
             let _ = CloseHandle(h);
         }
     }
