@@ -844,7 +844,7 @@ fn find_selected_tab(wt_pid: u32) -> (String, String, String) {
                     if let Ok(sip) = pattern.cast::<IUIAutomationSelectionItemPattern>() {
                         if sip.CurrentIsSelected().unwrap_or(BOOL::from(false)).as_bool() {
                             let rid = get_runtime_id(&tab);
-                            let name = tab.CurrentName().map(|n| n.to_string()).unwrap_or_default();
+                            let name = tab.CurrentName().map(|n| n.display().to_string()).unwrap_or_default();
                             let pane_rid = find_focused_pane(&auto, &tab);
                             return (rid, name, pane_rid);
                         }
