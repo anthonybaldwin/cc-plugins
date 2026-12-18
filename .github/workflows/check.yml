@@ -19,10 +19,24 @@ jobs:
           node-version: 22
       - run: npm install -g @anthropic-ai/claude-code
       - run: claude plugin validate --strict .
+      # Each plugin keeps its maintainer notes in plugins/<name>/CLAUDE.md (loaded when working in
+      # that folder here; not meant to ship as context), and the validator warns about a CLAUDE.md
+      # at a plugin root. That one warning is expected: a plugin passes if the plain run (errors)
+      # passes and the strict run's only warning is that one. Any other warning still fails.
       - run: |
+          rc=0
           for p in plugins/*/; do
-            claude plugin validate --strict "$p"
+            claude plugin validate "$p" > /dev/null 2>&1 || { claude plugin validate "$p"; rc=1; continue; }
+            out="$(claude plugin validate --strict "$p" 2>&1)" && continue
+            printf '%s\n' "$out"
+            if printf '%s\n' "$out" | grep -q 'Found 1 warning:' &&
+               printf '%s\n' "$out" | grep -q 'CLAUDE.md at the plugin root is not loaded as project context'; then
+              echo "::notice::$p: only the expected plugin-root CLAUDE.md warning"
+            else
+              rc=1
+            fi
           done
+          exit $rc
       # The mods' tests run against the engine's test kit: no session, sign-in or network.
       - run: claude plugin test plugins/statusline-dashboard
       - run: claude plugin test plugins/agent-panel
